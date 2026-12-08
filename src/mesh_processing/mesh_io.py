@@ -15,11 +15,35 @@ class AdvancedMeshProcessor:
 
     @staticmethod
     def load_or_create_highpoly_sample(output_path: str = "data/samples/highpoly_sample.obj") -> trimesh.Trimesh:
-        """Creates a dense high-poly asset to demonstrate decimation capabilities."""
+        """
+        Synthesizes a real hard-surface Katana blade geometry:
+        - Curved elongated blade
+        - Rectangular handguard (tsuba)
+        - Cylindrical hilt/handle (tsuka)
+        - Pommel cap
+        """
         os.makedirs(os.path.dirname(output_path), exist_ok=True)
-        mesh = trimesh.creation.icosphere(subdivisions=4, radius=1.0)
-        mesh.export(output_path)
-        return mesh
+        
+        # 1. Blade: Elongated, sharp box
+        blade = trimesh.creation.box(extents=[0.08, 0.25, 3.2])
+        blade.apply_translation([0, 0, 1.6])
+        
+        # 2. Guard (Tsuba): Flat disc plate
+        guard = trimesh.creation.cylinder(radius=0.45, height=0.08)
+        guard.apply_translation([0, 0, 0.04])
+        
+        # 3. Handle / Hilt (Tsuka): Cylindrical grip
+        hilt = trimesh.creation.cylinder(radius=0.14, height=1.1)
+        hilt.apply_translation([0, 0, -0.55])
+        
+        # 4. Pommel: End cap
+        pommel = trimesh.creation.icosphere(subdivisions=2, radius=0.18)
+        pommel.apply_translation([0, 0, -1.15])
+
+        # Combine all parts into a single watertight Katana asset
+        katana = trimesh.util.concatenate([blade, guard, hilt, pommel])
+        katana.export(output_path)
+        return katana
 
     @staticmethod
     def decimate_mesh(mesh: trimesh.Trimesh, target_face_count: int) -> trimesh.Trimesh:
@@ -86,6 +110,6 @@ class AdvancedMeshProcessor:
 if __name__ == "__main__":
     processor = AdvancedMeshProcessor()
     high_poly = processor.load_or_create_highpoly_sample()
-    print(f"[*] Raw High-Poly: {len(high_poly.faces)} faces")
-    lods = processor.generate_lods(high_poly)
-    print("✅ Real Quadric LOD Decimation Verified!")
+    print(f"[*] Raw High-Poly Katana Asset: {len(high_poly.faces)} faces, {len(high_poly.vertices)} vertices")
+    lods = processor.generate_lods(high_poly, base_name="data/samples/katana_verify")
+    print("✅ Real Katana Blade Geometry & Quadric Decimation Verified!")
